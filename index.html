@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chicago Crime Map</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+        }
+        #map {
+            height: 100vh;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+    <div style="position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 1000; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.3); width: 600px;">
+        <h3 style="margin: 0 0 10px 0; text-align: center;">12-Month Chicago Crime Timeline</h3>
+        
+        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+            <span style="font-weight: bold;" id="currentMonth">November 2024</span>
+            <span id="crimeCount">Loading...</span>
+        </div>
+        
+        <input type="range" id="monthSlider" min="0" max="11" value="0" 
+            style="width: 100%;" oninput="updateMapFromSlider()">
+        
+        <div style="display: flex; justify-content: space-between; font-size: 12px; color: #666; margin-top: 5px;">
+            <span>Nov 2024</span>
+            <span>Oct 2025</span>
+        </div>
+    </div>
+    <div id="map"></div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js"></script>
+    <script>
+        const months = [
+            { value: '2024-11', label: 'November 2024' },
+            { value: '2024-12', label: 'December 2024' },
+            { value: '2025-01', label: 'January 2025' },
+            { value: '2025-02', label: 'February 2025' },
+            { value: '2025-03', label: 'March 2025' },
+            { value: '2025-04', label: 'April 2025' },
+            { value: '2025-05', label: 'May 2025' },
+            { value: '2025-06', label: 'June 2025' },
+            { value: '2025-07', label: 'July 2025' },
+            { value: '2025-08', label: 'August 2025' },
+            { value: '2025-09', label: 'September 2025' },
+            { value: '2025-10', label: 'October 2025' }
+        ];
+        // Initialize map centered on Chicago
+        const map = L.map('map').setView([41.8781, -87.6298], 11);
+
+        // Layer to hold all markers
+        let markersLayer = L.layerGroup().addTo(map);
+
+        // Function to load crimes
+        function updateMap(selectedMonth) {
+            // Build URL with the selected month
+            let url = `http://localhost:3000?month=${selectedMonth}`;
+            
+            // Clear existing markers
+            markersLayer.clearLayers();
+            markersLayer = L.layerGroup().addTo(map);
+            
+            // Fetch and display
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    console.log('Got crimes:', data.length);
+                    document.getElementById('crimeCount').textContent = `${data.length} crimes`;
+                    
+                    // Create array of [latitude, longitude, intensity]
+                    const heatData = data
+                        .filter(crime => crime.latitude && crime.longitude)
+                        .map(crime => [crime.latitude, crime.longitude, 0.5]);
+                    
+                    // Create heatmap layer
+                    L.heatLayer(heatData, {
+                        radius: 15,
+                        blur: 8,
+                        maxZoom: 17,
+                    }).addTo(markersLayer);
+                });
+        }
+
+        // Load initial data (October 2024)
+        updateMap(months[0].value);
+
+        function updateMapFromSlider() {
+            const sliderValue = document.getElementById('monthSlider').value;
+            const selectedMonth = months[sliderValue];
+            
+            document.getElementById('currentMonth').textContent = selectedMonth.label;
+            
+            updateMap(selectedMonth.value);
+        }
+    </script>
+</body>
+</html>
